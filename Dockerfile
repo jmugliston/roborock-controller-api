@@ -6,7 +6,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm@12.23.0 \
+# Install the exact pnpm version from package.json's "packageManager" field.
+RUN npm install -g "$(node -p "require('./package.json').packageManager")" \
     && pnpm install --prod --frozen-lockfile \
     && pnpm store prune \
     && npm uninstall -g pnpm \

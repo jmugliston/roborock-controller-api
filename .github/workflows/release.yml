@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# Never run two releases at once (they would race for the same version/tag).
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Release
@@ -15,7 +20,6 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-      id-token: write
     outputs:
       version: ${{ steps.release.outputs.version }}
     steps:
@@ -28,12 +32,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: lts/*
+          # Keep in step with the Dockerfile; semantic-release needs >=26.13.
+          node-version: 26
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify the integrity of provenance attestations and registry signatures for installed dependencies
         run: pnpm audit signatures
+      - name: Check before releasing
+        run: pnpm typecheck && pnpm lint && pnpm test
       - name: Release
         id: release
         env:
