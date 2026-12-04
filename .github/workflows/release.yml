@@ -22,6 +22,7 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       issues: write
@@ -59,15 +60,17 @@ jobs:
           if [ "$after" != "$before" ]; then echo "version=${after#v}" >> "$GITHUB_OUTPUT"; fi
 
   push_to_registry:
-    name: Push Docker image to Docker Hub
+    name: Publish Docker image
     needs: release
     if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: v${{ needs.release.outputs.version }}
+          persist-credentials: false
 
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

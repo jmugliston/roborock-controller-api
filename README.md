@@ -10,7 +10,7 @@
 
 <div align="center">
 
-![build](https://github.com/atheius/roborock-controller-api/actions/workflows/main.yml/badge.svg) ![docker](https://img.shields.io/docker/v/atheius/roborock-controller-api) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![build](https://github.com/atheius/roborock-controller-api/actions/workflows/ci.yml/badge.svg) ![docker](https://img.shields.io/docker/v/atheius/roborock-controller-api) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 </div>
 

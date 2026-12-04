@@ -12,8 +12,10 @@ permissions:
 
 jobs:
   automerge:
+    name: Enable auto-merge
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Fetch Dependabot metadata
         id: meta
@@ -22,7 +24,7 @@ jobs:
       # Auto-merge: patch updates, security updates and Node base-image
       # refreshes (same major). Grouped PRs report their largest update type,
       # so a group containing any minor bump waits for review.
-      - name: Enable auto-merge
+      - name: Enable auto-merge on the PR
         if: >-
           steps.meta.outputs.update-type != 'version-update:semver-major' && (
             steps.meta.outputs.update-type == 'version-update:semver-patch' ||
