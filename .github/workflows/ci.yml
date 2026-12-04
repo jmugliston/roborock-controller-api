@@ -61,7 +61,7 @@ jobs:
         run: pnpm test
 
   docker:
-    name: Docker build (amd64, arm64)
+    name: Docker build & smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -78,6 +78,40 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Load amd64 image for smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: roborock-controller-api:ci
+          cache-from: type=gha
+      - name: Smoke test
+        run: |
+          # Same hardening as docker-compose.yaml.
+          docker run -d --name app --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -e DEVICE_ADDRESS=127.0.0.1 \
+            -e DEVICE_TOKEN=00112233445566778899aabbccddeeff \
+            -p 3000:3000 roborock-controller-api:ci
+
+          for _ in $(seq 1 15); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' app)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          docker logs app
+          [ "$status" = healthy ] || { echo "::error::container not healthy ($status)"; exit 1; }
+
+          curl -fsS http://localhost:3000/healthcheck
+          [ "$(docker exec app id -u)" = 1000 ] || { echo "::error::not running as UID 1000"; exit 1; }
+          if docker exec app sh -c 'command -v npm || command -v npx || command -v yarn'; then
+            echo "::error::package manager present in runtime image"; exit 1
+          fi
+
+          docker stop -t 10 app
+          code=$(docker inspect -f '{{.State.ExitCode}}' app)
+          [ "$code" = 0 ] || { echo "::error::unclean shutdown (exit $code)"; exit 1; }
 
   # The one check the main ruleset requires: it passes only if every job
   # above passed, so jobs can be added or renamed without touching the ruleset.
