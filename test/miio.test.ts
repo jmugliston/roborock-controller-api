@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createCipheriv, createHash } from 'node:crypto'
 import { createSocket, type Socket } from 'node:dgram'
+import { once } from 'node:events'
 import { after, before, describe, it } from 'node:test'
 import {
   createDevice,
@@ -8,6 +8,7 @@ import {
   DeviceError,
   DeviceTimeoutError,
   encode,
+  encodeRaw,
   HELLO,
 } from '../src/miio.ts'
 
@@ -28,9 +29,7 @@ async function fakeDevice(behaviour: Behaviour) {
       socket.send(buf, from.port, from.address)
     }
     if (msg.equals(HELLO)) {
-      const hello = Buffer.alloc(32, 0xff)
-      hello.writeUInt16BE(0x2131, 0)
-      hello.writeUInt16BE(32, 2)
+      const hello = Buffer.from(HELLO)
       hello.writeUInt32BE(0, 4)
       hello.writeUInt32BE(DEVICE_ID, 8)
       hello.writeUInt32BE(STAMP, 12)
@@ -62,7 +61,8 @@ async function fakeDevice(behaviour: Behaviour) {
     if (behaviour === 'bad-checksum') good[20] = (good[20] ?? 0) ^ 0xff
     reply(good)
   })
-  await new Promise<void>((resolve) => socket.bind(0, '127.0.0.1', resolve))
+  socket.bind(0, '127.0.0.1')
+  await once(socket, 'listening')
   return { port: socket.address().port, received, close: () => socket.close() }
 }
 
@@ -88,25 +88,9 @@ describe('miio', () => {
   })
 
   it('decode strips NULs and control characters from replies', () => {
-    // Real devices often send a trailing NUL; build such a packet by hand.
-    const key = createHash('md5').update(token).digest()
-    const iv = createHash('md5').update(key).update(token).digest()
-    const cipher = createCipheriv('aes-128-cbc', key, iv)
-    const body = Buffer.concat([
-      cipher.update('{"id":1,\x01"result":0}\0'),
-      cipher.final(),
-    ])
-    const header = Buffer.alloc(32)
-    header.writeUInt16BE(0x2131, 0)
-    header.writeUInt16BE(32 + body.length, 2)
-    header.writeUInt32BE(DEVICE_ID, 8)
-    createHash('md5')
-      .update(header.subarray(0, 16))
-      .update(token)
-      .update(body)
-      .digest()
-      .copy(header, 16)
-    assert.deepEqual(decode(token, Buffer.concat([header, body]))?.payload, {
+    // Real devices often send a trailing NUL and stray control characters.
+    const packet = encodeRaw(token, DEVICE_ID, 0, '{"id":1,\x01"result":0}\0')
+    assert.deepEqual(decode(token, packet)?.payload, {
       id: 1,
       result: 0,
     })
@@ -166,7 +150,8 @@ describe('miio', () => {
       let port: number
       before(async () => {
         const s = createSocket('udp4')
-        await new Promise<void>((resolve) => s.bind(0, '127.0.0.1', resolve))
+        s.bind(0, '127.0.0.1')
+        await once(s, 'listening')
         port = s.address().port
         s.close()
       })

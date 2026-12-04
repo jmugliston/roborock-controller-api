@@ -1,14 +1,20 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import Fastify, { type FastifyServerOptions } from 'fastify'
+import { STATUS_CODES } from 'node:http'
+import Fastify, { type FastifyReply, type FastifyServerOptions } from 'fastify'
 import type { Commands } from './commands.ts'
 import { DeviceError, DeviceTimeoutError } from './miio.ts'
 
-export interface AppOptions {
+interface AppOptions {
   apiToken?: string | undefined
   logger?: FastifyServerOptions['logger']
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest()
+
+const sendError = (reply: FastifyReply, statusCode: number, message: string) =>
+  reply
+    .code(statusCode)
+    .send({ statusCode, error: STATUS_CODES[statusCode], message })
 
 export function buildApp(
   commands: Commands,
@@ -19,28 +25,16 @@ export function buildApp(
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof DeviceTimeoutError) {
       req.log.warn({ err }, 'Device did not respond')
-      return reply.code(504).send({
-        statusCode: 504,
-        error: 'Gateway Timeout',
-        message: 'Device did not respond',
-      })
+      return sendError(reply, 504, 'Device did not respond')
     }
     if (err instanceof DeviceError) {
       req.log.error({ err }, 'Device rejected command')
-      return reply.code(502).send({
-        statusCode: 502,
-        error: 'Bad Gateway',
-        message: 'Device rejected command',
-      })
+      return sendError(reply, 502, 'Device rejected command')
     }
     const statusCode = (err as { statusCode?: number }).statusCode ?? 500
     if (statusCode < 500) return reply.code(statusCode).send(err)
     req.log.error({ err }, 'Unhandled error')
-    return reply.code(500).send({
-      statusCode: 500,
-      error: 'Internal Server Error',
-      message: 'Internal Server Error',
-    })
+    return sendError(reply, 500, 'Internal Server Error')
   })
 
   app.get('/', () => 'Roborock controller API')
@@ -63,11 +57,11 @@ export function buildApp(
           next()
           return
         }
-        void reply.code(401).header('www-authenticate', 'Bearer').send({
-          statusCode: 401,
-          error: 'Unauthorized',
-          message: 'Invalid or missing API token',
-        })
+        void sendError(
+          reply.header('www-authenticate', 'Bearer'),
+          401,
+          'Invalid or missing API token'
+        )
       })
     }
 

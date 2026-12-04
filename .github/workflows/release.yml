@@ -100,5 +100,6 @@ jobs:
           push: true
           provenance: mode=max
           sbom: true
+          cache-from: type=gha
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

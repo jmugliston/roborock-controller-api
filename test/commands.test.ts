@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { assertOk, createCommands } from '../src/commands.ts'
 import { DeviceError, type Device } from '../src/miio.ts'
 
@@ -9,7 +10,7 @@ function fakeDevice(results: Record<string, unknown> = {}, delayMs = 0) {
   const device: Device = {
     async call(method, params) {
       calls.push({ method, params })
-      await new Promise((resolve) => setTimeout(resolve, delayMs))
+      await sleep(delayMs)
       return method in results ? results[method] : ['ok']
     },
   }
@@ -94,7 +95,7 @@ describe('commands', () => {
       async call(method) {
         active++
         maxActive = Math.max(maxActive, active)
-        await new Promise((resolve) => setTimeout(resolve, 10))
+        await sleep(10)
         active--
         return method === 'app_goto_target' ? ['fail'] : ['ok']
       },

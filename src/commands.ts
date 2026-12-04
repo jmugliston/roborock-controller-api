@@ -44,13 +44,9 @@ export function assertOk(method: string, result: unknown): void {
 }
 
 function toStatus(result: unknown): Status {
-  const raw: unknown = Array.isArray(result) ? result[0] : undefined
-  if (typeof raw !== 'object' || raw === null) {
-    throw new DeviceError(
-      `Unexpected get_status result: ${JSON.stringify(result)}`
-    )
-  }
-  const { state, battery, error_code } = raw as Record<string, unknown>
+  const raw = (Array.isArray(result) ? result[0] : undefined) as
+    Record<string, unknown> | null | undefined
+  const { state, battery, error_code } = raw ?? {}
   if (typeof state !== 'number' || typeof battery !== 'number') {
     throw new DeviceError(
       `Unexpected get_status result: ${JSON.stringify(result)}`

@@ -23,7 +23,7 @@ export interface Device {
   call(method: string, params?: unknown[]): Promise<unknown>
 }
 
-export interface DeviceOptions {
+interface DeviceOptions {
   port?: number
   timeoutMs?: number
   attempts?: number
@@ -37,7 +37,7 @@ interface Message {
   error?: { code?: number; message?: string }
 }
 
-export interface Packet {
+interface Packet {
   deviceId: number
   stamp: number
   payload?: Message
@@ -70,12 +70,19 @@ export function encode(
   stamp: number,
   payload: Message
 ): Buffer {
+  return encodeRaw(token, deviceId, stamp, JSON.stringify(payload))
+}
+
+/** Like `encode`, but with the plaintext given verbatim (lets tests craft malformed payloads). */
+export function encodeRaw(
+  token: Buffer,
+  deviceId: number,
+  stamp: number,
+  plaintext: string
+): Buffer {
   const { key, iv } = cipherKeys(token)
   const cipher = createCipheriv('aes-128-cbc', key, iv)
-  const body = Buffer.concat([
-    cipher.update(JSON.stringify(payload)),
-    cipher.final(),
-  ])
+  const body = Buffer.concat([cipher.update(plaintext), cipher.final()])
   const header = Buffer.alloc(32)
   header.writeUInt16BE(MAGIC, 0)
   header.writeUInt16BE(32 + body.length, 2)
@@ -125,21 +132,24 @@ export function createDevice(
   ): Promise<T> {
     for (let attempt = 0; attempt < attempts; attempt++) {
       const result = await new Promise<T | undefined>((resolve, reject) => {
-        const done = (value: T | undefined) => {
+        const cleanup = () => {
           clearTimeout(timer)
           socket.off('message', onMessage)
-          resolve(value)
         }
         const onMessage = (msg: Buffer) => {
           const value = accept(msg)
-          if (value !== undefined) done(value)
+          if (value === undefined) return
+          cleanup()
+          resolve(value)
         }
-        const timer = setTimeout(done, timeoutMs, undefined)
+        const timer = setTimeout(() => {
+          cleanup()
+          resolve(undefined)
+        }, timeoutMs)
         socket.on('message', onMessage)
         socket.send(packet(attempt), port, address, (err) => {
           if (!err) return
-          clearTimeout(timer)
-          socket.off('message', onMessage)
+          cleanup()
           reject(
             new DeviceTimeoutError(`Device unreachable: ${err.message}`, {
               cause: err,
