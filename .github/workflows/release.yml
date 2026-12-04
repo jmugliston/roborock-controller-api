@@ -3,6 +3,12 @@ on:
   push:
     branches:
       - main
+  # Merges made by GitHub auto-merge (Dependabot) don't trigger push
+  # workflows, so also release once a day to pick those up. A run with
+  # nothing new to release is a no-op.
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
