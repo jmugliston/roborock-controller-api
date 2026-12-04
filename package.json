@@ -2,39 +2,36 @@
   "name": "roborock-controller-api",
   "version": "2.3.43",
   "description": "An API interface for a Roborock vacuum cleaner.",
-  "main": "app.js",
   "type": "module",
-  "directories": {
-    "test": "test"
+  "private": true,
+  "engines": {
+    "node": ">=24"
   },
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "test": "node --test --experimental-test-coverage test/**/*.test.js",
+    "start": "node src/server.ts",
+    "dev": "node --watch --env-file=.env src/server.ts",
+    "test": "node --test --experimental-test-coverage \"test/*.test.ts\"",
+    "typecheck": "tsc",
     "lint": "eslint .",
-    "start": "fastify start -l info -P -T 30000 src/app.js",
-    "dev": "fastify start -w -l info -P -T 30000 src/app.js"
+    "format": "prettier --check ."
   },
   "keywords": [],
   "author": "James Mugliston",
   "license": "MIT",
   "dependencies": {
-    "@fastify/autoload": "^6.3.1",
-    "@fastify/basic-auth": "^6.2.0",
-    "@fastify/env": "^5.0.3",
-    "@fastify/sensible": "^6.0.4",
-    "fastify": "^5.10.0",
-    "fastify-cli": "^7.4.1",
-    "fastify-plugin": "^5.1.0",
-    "fluent-json-schema": "^5.0.0",
-    "globals": "^17.7.0",
-    "miio": "github:jmugliston/miio",
-    "node-schedule": "^2.1.1"
+    "croner": "^11.0.1",
+    "fastify": "^5.12.8"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "c8": "^11.0.0",
-    "eslint": "^10.6.0",
+    "@semantic-release/git": "^11.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
-    "prettier": "^3.9.4",
-    "semantic-release": "^24.2.9"
+    "prettier": "^3.10.2",
+    "semantic-release": "^26.0.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

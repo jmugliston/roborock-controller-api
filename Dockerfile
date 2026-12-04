@@ -1,19 +1,25 @@
-FROM node:lts-alpine
+# Node Active LTS; runs the TypeScript sources directly (native type stripping).
+# Pinned by digest for reproducible builds — Dependabot keeps it up to date.
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
 
 WORKDIR /app
-
 ENV NODE_ENV=production
 
-RUN npm install -g pnpm
-RUN apk add dumb-init
+COPY package.json pnpm-lock.yaml ./
+RUN npm install -g pnpm@12.23.0 \
+    && pnpm install --prod --frozen-lockfile \
+    && pnpm store prune \
+    && npm uninstall -g pnpm \
+    && npm cache clean --force
 
-COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile --prod && pnpm store prune
-COPY --chown=node:node src ./src
+COPY src ./src
 
 USER node
+EXPOSE 3000
 
+# Liveness only (does not contact the vacuum). busybox wget ships with alpine.
 HEALTHCHECK --interval=60s --timeout=10s --start-period=5s \
-    CMD node ./src/scripts/healthcheck.js
+    CMD wget -qO /dev/null http://127.0.0.1:3000/healthcheck || exit 1
 
-CMD ["dumb-init", "pnpm", "start"]
+# Node handles SIGTERM/SIGINT itself (graceful shutdown in src/server.ts).
+CMD ["node", "src/server.ts"]
