@@ -9,6 +9,14 @@ on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      publish_version:
+        description: >-
+          Republish the Docker image for an existing release (e.g. 3.0.0)
+          without cutting a new one. Use only for the newest release: it
+          also moves the latest and major/minor tags.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -53,7 +61,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ''
+          PUBLISH_VERSION: ${{ inputs.publish_version }}
         run: |
+          if [ -n "$PUBLISH_VERSION" ]; then
+            if ! [[ "$PUBLISH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::publish_version must look like 1.2.3"; exit 1
+            fi
+            if ! git rev-parse -q --verify "refs/tags/v$PUBLISH_VERSION" >/dev/null; then
+              echo "::error::Tag v$PUBLISH_VERSION does not exist"; exit 1
+            fi
+            echo "Republishing v$PUBLISH_VERSION without a new release"
+            echo "version=$PUBLISH_VERSION" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           before=$(git describe --tags --abbrev=0 2>/dev/null || true)
           pnpm exec semantic-release
           after=$(git describe --tags --abbrev=0 2>/dev/null || true)
