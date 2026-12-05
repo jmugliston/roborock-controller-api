@@ -1,7 +1,15 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { STATUS_CODES } from 'node:http'
 import Fastify, { type FastifyReply, type FastifyServerOptions } from 'fastify'
-import type { Commands } from './commands.ts'
+import {
+  CONSUMABLE_NAMES,
+  FAN_SPEEDS,
+  WATER_LEVELS,
+  type Commands,
+  type Consumable,
+  type FanSpeed,
+  type WaterLevel,
+} from './commands.ts'
 import { DeviceError, DeviceTimeoutError } from './miio.ts'
 
 interface AppOptions {
@@ -15,6 +23,13 @@ const sendError = (reply: FastifyReply, statusCode: number, message: string) =>
   reply
     .code(statusCode)
     .send({ statusCode, error: STATUS_CODES[statusCode], message })
+
+/** JSON schema for an object with one required property limited to `values`. */
+const enumBody = (key: string, values: readonly string[]) => ({
+  type: 'object',
+  required: [key],
+  properties: { [key]: { type: 'string', enum: values } },
+})
 
 export function buildApp(
   commands: Commands,
@@ -65,15 +80,47 @@ export function buildApp(
       })
     }
 
-    device.post('/go/bin', async () => {
-      await commands.goToBin()
-      return { done: true }
-    })
-    device.post('/go/dock', async () => {
-      await commands.dock()
-      return { done: true }
-    })
+    /** POST route that runs a command and replies once the vacuum accepts it. */
+    const action = (url: string, run: () => Promise<void>) =>
+      device.post(url, async () => {
+        await run()
+        return { done: true }
+      })
+    action('/go/bin', () => commands.goToBin())
+    action('/go/dock', () => commands.dock())
+    action('/clean/start', () => commands.startCleaning())
+    action('/clean/pause', () => commands.pause())
+    action('/clean/spot', () => commands.spotClean())
+    action('/locate', () => commands.locate())
+
+    device.put<{ Body: { speed: FanSpeed } }>(
+      '/fan-speed',
+      { schema: { body: enumBody('speed', Object.keys(FAN_SPEEDS)) } },
+      async (req) => {
+        await commands.setFanSpeed(req.body.speed)
+        return { done: true }
+      }
+    )
+    device.put<{ Body: { level: WaterLevel } }>(
+      '/water-level',
+      { schema: { body: enumBody('level', Object.keys(WATER_LEVELS)) } },
+      async (req) => {
+        await commands.setWaterLevel(req.body.level)
+        return { done: true }
+      }
+    )
+    device.post<{ Params: { name: Consumable } }>(
+      '/consumables/:name/reset',
+      { schema: { params: enumBody('name', CONSUMABLE_NAMES) } },
+      async (req) => {
+        await commands.resetConsumable(req.params.name)
+        return { done: true }
+      }
+    )
+
     device.get('/status', () => commands.status())
+    device.get('/consumables', () => commands.consumables())
+    device.get('/summary', () => commands.summary())
     done()
   })
 

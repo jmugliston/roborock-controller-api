@@ -20,24 +20,56 @@ It provides a few basic controls without having to use the Roborock mobile app, 
 
 ## API
 
-| Method | Path           | Auth | Description                                   |
-| ------ | -------------- | ---- | --------------------------------------------- |
-| GET    | `/`            | –    | Returns `Roborock controller API`             |
-| GET    | `/healthcheck` | –    | Liveness check, returns `{"ok":true}`         |
-| POST   | `/go/bin`      | ✔    | Sends the robot to `BIN_TARGET`               |
-| POST   | `/go/dock`     | ✔    | Stops the robot and sends it back to the dock |
-| GET    | `/status`      | ✔    | Returns state, battery level and error code   |
+| Method | Path                       | Auth | Description                                                                              |
+| ------ | -------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| GET    | `/`                        | –    | Returns `Roborock controller API`                                                        |
+| GET    | `/healthcheck`             | –    | Liveness check, returns `{"ok":true}`                                                    |
+| POST   | `/go/bin`                  | ✔    | Sends the robot to `BIN_TARGET`                                                          |
+| POST   | `/go/dock`                 | ✔    | Stops the robot and sends it back to the dock                                            |
+| POST   | `/clean/start`             | ✔    | Starts a full clean (or resumes a paused one)                                            |
+| POST   | `/clean/pause`             | ✔    | Pauses the current clean                                                                 |
+| POST   | `/clean/spot`              | ✔    | Spot cleans around the robot's current position                                          |
+| POST   | `/locate`                  | ✔    | Plays the "I'm here" sound                                                               |
+| PUT    | `/fan-speed`               | ✔    | Body `{"speed": "quiet" \| "balanced" \| "turbo" \| "max"}`                              |
+| PUT    | `/water-level`             | ✔    | Body `{"level": "off" \| "low" \| "medium" \| "high"}` (mopping models)                  |
+| GET    | `/status`                  | ✔    | State, battery, error code, fan speed, water level, current clean                        |
+| GET    | `/consumables`             | ✔    | Hours used and % remaining for brushes, filter and sensors                               |
+| POST   | `/consumables/:name/reset` | ✔    | Resets a counter after replacing a part: `mainBrush`, `sideBrush`, `filter` or `sensors` |
+| GET    | `/summary`                 | ✔    | Lifetime cleaning totals                                                                 |
 
-Action routes reply `{"done":true}` once the vacuum has accepted the command. `/status` replies e.g.
+Action and setting routes reply `{"done":true}` once the vacuum has accepted the command. Read routes reply e.g.
 
-```json
-{ "state": "charging", "stateCode": 8, "battery": 100, "errorCode": 0 }
+```jsonc
+// GET /status
+{
+  "state": "charging",
+  "stateCode": 8,
+  "battery": 100,
+  "errorCode": 0,
+  "fanSpeed": "balanced",
+  "waterLevel": "medium",
+  "cleanTimeSeconds": 1520,
+  "cleanAreaM2": 24.5
+}
+
+// GET /consumables (remaining % is based on Roborock's recommended intervals:
+// main brush 300h, side brush 200h, filter 150h, sensors 30h)
+{
+  "mainBrush": { "usedHours": 232.3, "remainingPercent": 23 },
+  "sideBrush": { "usedHours": 173.5, "remainingPercent": 13 },
+  "filter": { "usedHours": 14.3, "remainingPercent": 90 },
+  "sensors": { "usedHours": 14.3, "remainingPercent": 52 }
+}
+
+// GET /summary
+{ "totalCleanTimeSeconds": 1867798, "totalCleanAreaM2": 30043, "cleanCount": 953 }
 ```
 
 Errors:
 
 | Status | Meaning                                              |
 | ------ | ---------------------------------------------------- |
+| 400    | Invalid request body or parameter                    |
 | 401    | Missing or invalid API token                         |
 | 502    | The vacuum rejected the command                      |
 | 504    | The vacuum did not respond (offline, wrong IP/token) |
@@ -132,4 +164,4 @@ v3 is a TypeScript rewrite with a few breaking changes:
 - **Docker tags** are now `3`, `3.x`, `3.x.y` and `latest` (no `v` prefix). Use `:3` rather than `:latest` to avoid future breaking changes.
 - **Node.js 24+** is required when running outside Docker.
 
-New: `GET /status`.
+New: `GET /status`, cleaning controls, fan speed and water level settings, consumables and summary.

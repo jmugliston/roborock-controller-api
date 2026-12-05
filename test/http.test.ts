@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { Commands, Status } from '../src/commands.ts'
+import type { Commands, Consumables, Status, Summary } from '../src/commands.ts'
 import { buildApp } from '../src/http.ts'
 import { DeviceError, DeviceTimeoutError } from '../src/miio.ts'
 
@@ -10,12 +10,27 @@ const STATUS: Status = {
   stateCode: 8,
   battery: 100,
   errorCode: 0,
+  fanSpeed: 'balanced',
+  waterLevel: 'medium',
+  cleanTimeSeconds: 0,
+  cleanAreaM2: 0,
+}
+const CONSUMABLES: Consumables = {
+  mainBrush: { usedHours: 10, remainingPercent: 97 },
+  sideBrush: { usedHours: 10, remainingPercent: 95 },
+  filter: { usedHours: 10, remainingPercent: 93 },
+  sensors: { usedHours: 10, remainingPercent: 67 },
+}
+const SUMMARY: Summary = {
+  totalCleanTimeSeconds: 3600,
+  totalCleanAreaM2: 50,
+  cleanCount: 2,
 }
 
 function fakeCommands(fail?: Error) {
-  const calls: string[] = []
-  const run = async <T>(name: string, value: T) => {
-    calls.push(name)
+  const calls: unknown[] = []
+  const run = async <T>(name: string, value: T, arg?: string) => {
+    calls.push(arg === undefined ? name : [name, arg])
     await Promise.resolve()
     if (fail) throw fail
     return value
@@ -23,7 +38,16 @@ function fakeCommands(fail?: Error) {
   const commands: Commands = {
     goToBin: () => run('goToBin', undefined),
     dock: () => run('dock', undefined),
+    startCleaning: () => run('startCleaning', undefined),
+    pause: () => run('pause', undefined),
+    spotClean: () => run('spotClean', undefined),
+    locate: () => run('locate', undefined),
+    setFanSpeed: (speed) => run('setFanSpeed', undefined, speed),
+    setWaterLevel: (level) => run('setWaterLevel', undefined, level),
     status: () => run('status', STATUS),
+    consumables: () => run('consumables', CONSUMABLES),
+    resetConsumable: (name) => run('resetConsumable', undefined, name),
+    summary: () => run('summary', SUMMARY),
   }
   return { commands, calls }
 }
@@ -80,10 +104,96 @@ describe('http', () => {
     assert.deepEqual(res.json(), STATUS)
   })
 
+  for (const [url, name] of [
+    ['/clean/start', 'startCleaning'],
+    ['/clean/pause', 'pause'],
+    ['/clean/spot', 'spotClean'],
+    ['/locate', 'locate'],
+  ] as const) {
+    it(`POST ${url} calls ${name}`, async () => {
+      const { commands, calls } = fakeCommands()
+      const res = await buildApp(commands).inject({ method: 'POST', url })
+      assert.equal(res.statusCode, 200)
+      assert.deepEqual(res.json(), { done: true })
+      assert.deepEqual(calls, [name])
+    })
+  }
+
+  it('PUT /fan-speed sets the fan speed', async () => {
+    const { commands, calls } = fakeCommands()
+    const res = await buildApp(commands).inject({
+      method: 'PUT',
+      url: '/fan-speed',
+      payload: { speed: 'turbo' },
+    })
+    assert.equal(res.statusCode, 200)
+    assert.deepEqual(res.json(), { done: true })
+    assert.deepEqual(calls, [['setFanSpeed', 'turbo']])
+  })
+
+  it('PUT /water-level sets the water level', async () => {
+    const { commands, calls } = fakeCommands()
+    const res = await buildApp(commands).inject({
+      method: 'PUT',
+      url: '/water-level',
+      payload: { level: 'high' },
+    })
+    assert.equal(res.statusCode, 200)
+    assert.deepEqual(calls, [['setWaterLevel', 'high']])
+  })
+
+  it('rejects invalid settings with 400 without touching the device', async () => {
+    const { commands, calls } = fakeCommands()
+    const app = buildApp(commands)
+    for (const [url, payload] of [
+      ['/fan-speed', { speed: 'ludicrous' }],
+      ['/fan-speed', {}],
+      ['/water-level', { level: 102 }],
+    ] as const) {
+      const res = await app.inject({ method: 'PUT', url, payload })
+      assert.equal(res.statusCode, 400, `${url} ${JSON.stringify(payload)}`)
+    }
+    assert.deepEqual(calls, [])
+  })
+
+  it('GET /consumables returns consumable wear', async () => {
+    const res = await buildApp(fakeCommands().commands).inject({
+      method: 'GET',
+      url: '/consumables',
+    })
+    assert.equal(res.statusCode, 200)
+    assert.deepEqual(res.json(), CONSUMABLES)
+  })
+
+  it('POST /consumables/:name/reset resets a known consumable', async () => {
+    const { commands, calls } = fakeCommands()
+    const app = buildApp(commands)
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/consumables/filter/reset',
+    })
+    assert.equal(ok.statusCode, 200)
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/consumables/engine/reset',
+    })
+    assert.equal(bad.statusCode, 400)
+    assert.deepEqual(calls, [['resetConsumable', 'filter']])
+  })
+
+  it('GET /summary returns lifetime totals', async () => {
+    const res = await buildApp(fakeCommands().commands).inject({
+      method: 'GET',
+      url: '/summary',
+    })
+    assert.equal(res.statusCode, 200)
+    assert.deepEqual(res.json(), SUMMARY)
+  })
+
   it('GET on action routes is not allowed', async () => {
     const { commands, calls } = fakeCommands()
     const app = buildApp(commands)
-    for (const url of ['/go/bin', '/go/dock']) {
+    for (const url of ['/go/bin', '/go/dock', '/clean/start', '/locate']) {
       assert.equal((await app.inject({ method: 'GET', url })).statusCode, 404)
     }
     assert.deepEqual(calls, [])
@@ -133,6 +243,11 @@ describe('http', () => {
       { method: 'POST', url: '/go/bin' },
       { method: 'POST', url: '/go/dock' },
       { method: 'GET', url: '/status' },
+      { method: 'POST', url: '/clean/start' },
+      { method: 'PUT', url: '/fan-speed', payload: { speed: 'max' } },
+      { method: 'GET', url: '/consumables' },
+      { method: 'POST', url: '/consumables/filter/reset' },
+      { method: 'GET', url: '/summary' },
     ] as const
 
     const rejected: [string, string | undefined][] = [
@@ -173,7 +288,16 @@ describe('http', () => {
         })
         assert.equal(res.statusCode, 200)
       }
-      assert.deepEqual(calls, ['goToBin', 'dock', 'status'])
+      assert.deepEqual(calls, [
+        'goToBin',
+        'dock',
+        'status',
+        'startCleaning',
+        ['setFanSpeed', 'max'],
+        'consumables',
+        ['resetConsumable', 'filter'],
+        'summary',
+      ])
     })
 
     it('leaves / open', async () => {
