@@ -1,5 +1,3 @@
-version: "3.5"
-
 services:
   roborock-controller-api:
     build: .
@@ -8,3 +6,9 @@ services:
       - .env
     ports:
       - 127.0.0.1:3000:3000
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

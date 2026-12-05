@@ -1,0 +1,37 @@
+name: Dependabot auto-merge
+
+# Enables GitHub auto-merge on low-risk Dependabot PRs. GitHub only merges
+# once the required status checks on main pass; failing PRs stay open.
+on:
+  pull_request:
+    branches: ['main']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    name: Enable auto-merge
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # Auto-merge: patch updates, security updates and Node base-image
+      # refreshes (same major). Grouped PRs report their largest update type,
+      # so a group containing any minor bump waits for review.
+      - name: Enable auto-merge on the PR
+        if: >-
+          steps.meta.outputs.update-type != 'version-update:semver-major' && (
+            steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+            steps.meta.outputs.dependency-group == 'security' ||
+            steps.meta.outputs.package-ecosystem == 'docker'
+          )
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

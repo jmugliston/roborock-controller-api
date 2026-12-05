@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ['main']
+  push:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels the now-stale run; runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Lint, typecheck & audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Check formatting
+        run: pnpm format
+      - name: Audit production dependencies
+        run: pnpm audit --prod
+
+  test:
+    # 24 = minimum in package.json engines; 26 = the Dockerfile's Node version.
+    name: Test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Test
+        run: pnpm test
+
+  docker:
+    name: Docker build & smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build image (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Load amd64 image for smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: roborock-controller-api:ci
+          cache-from: type=gha
+      - name: Smoke test
+        run: |
+          # Same hardening as docker-compose.yaml.
+          docker run -d --name app --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -e DEVICE_ADDRESS=127.0.0.1 \
+            -e DEVICE_TOKEN=00112233445566778899aabbccddeeff \
+            -p 3000:3000 roborock-controller-api:ci
+
+          for _ in $(seq 1 15); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' app)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          docker logs app
+          [ "$status" = healthy ] || { echo "::error::container not healthy ($status)"; exit 1; }
+
+          curl -fsS http://localhost:3000/healthcheck
+          [ "$(docker exec app id -u)" = 1000 ] || { echo "::error::not running as UID 1000"; exit 1; }
+          if docker exec app sh -c 'command -v npm || command -v npx || command -v yarn'; then
+            echo "::error::package manager present in runtime image"; exit 1
+          fi
+
+          docker stop -t 10 app
+          code=$(docker inspect -f '{{.State.ExitCode}}' app)
+          [ "$code" = 0 ] || { echo "::error::unclean shutdown (exit $code)"; exit 1; }
+
+  # The one check the main ruleset requires: it passes only if every job
+  # above passed, so jobs can be added or renamed without touching the ruleset.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [checks, test, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless all jobs succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

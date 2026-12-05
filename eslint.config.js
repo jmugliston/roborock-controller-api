@@ -1,19 +1,26 @@
 import js from '@eslint/js'
-import eslintConfigPrettier from 'eslint-config-prettier'
-import globals from 'globals'
+import prettier from 'eslint-config-prettier'
+import tseslint from 'typescript-eslint'
 
-export default [
+export default tseslint.config(
   js.configs.recommended,
   {
-    plugins: {},
-    rules: {
-      'no-unused-vars': 'off',
-    },
+    files: ['**/*.ts'],
+    extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: 'module',
-      globals: globals.node,
+      parserOptions: { projectService: true },
+    },
+    rules: {
+      // node:test's describe/it return promises the runner tracks itself.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        {
+          allowForKnownSafeCalls: [
+            { from: 'package', package: 'node:test', name: ['describe', 'it'] },
+          ],
+        },
+      ],
     },
   },
-  eslintConfigPrettier,
-]
+  prettier
+)

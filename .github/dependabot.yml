@@ -1,14 +1,45 @@
+# Updates are grouped to keep PR noise down. Patch and security updates are
+# merged automatically once CI passes (see workflows/dependabot-automerge.yml);
+# minor updates wait for review. Major updates are ignored (upgrade by hand).
 version: 2
 updates:
   - package-ecosystem: 'npm'
     directory: '/'
     versioning-strategy: increase
-    commit-message:
-      prefix: 'chore'
     schedule:
       interval: 'weekly'
-    allow:
-      - dependency-type: 'production'
+    commit-message:
+      prefix: 'chore'
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+    groups:
+      # Security fixes: one PR, raised as soon as an advisory is published.
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+      patch:
+        update-types: ['patch']
+      minor:
+        update-types: ['minor']
+
+  - package-ecosystem: 'docker'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    commit-message:
+      prefix: 'chore'
+    ignore:
+      # Node major upgrades are deliberate (see engines and CI matrix).
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    commit-message:
+      prefix: 'ci'
+    groups:
+      actions:
+        patterns: ['*']
