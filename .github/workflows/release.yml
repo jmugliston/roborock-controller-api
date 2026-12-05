@@ -105,6 +105,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
+          # Read the revision from the checked-out release tag, not the
+          # commit the workflow run started on.
+          context: git
           images: atheius/roborock-controller-api
           tags: |
             type=raw,value=latest
