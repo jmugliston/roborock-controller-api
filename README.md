@@ -2,7 +2,7 @@
 
 <div align="center">
     <img
-      src="https://github.com/atheius/roborock-controller-api/raw/HEAD/logo.jpeg"
+      src="logo.jpeg"
       width="150"
       height="auto"
     />
@@ -10,7 +10,7 @@
 
 <div align="center">
 
-![build](https://github.com/atheius/roborock-controller-api/actions/workflows/ci.yml/badge.svg) ![docker](https://img.shields.io/docker/v/atheius/roborock-controller-api) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+![build](https://github.com/jmugliston/roborock-controller-api/actions/workflows/ci.yml/badge.svg) ![docker](https://img.shields.io/docker/v/atheius/roborock-controller-api) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 </div>
 
