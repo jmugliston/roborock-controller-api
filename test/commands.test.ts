@@ -43,7 +43,7 @@ describe('commands', () => {
     await createCommands(device, { x: 0, y: 0 }).dock()
     assert.deepEqual(
       calls.map((c) => c.method),
-      ['app_stop', 'app_charge']
+      ['app_stop', 'app_charge'],
     )
   })
 
@@ -51,11 +51,11 @@ describe('commands', () => {
     const { device, calls } = fakeDevice({ app_stop: ['failed'] })
     await assert.rejects(
       createCommands(device, { x: 0, y: 0 }).dock(),
-      DeviceError
+      DeviceError,
     )
     assert.deepEqual(
       calls.map((c) => c.method),
-      ['app_stop']
+      ['app_stop'],
     )
   })
 
@@ -101,7 +101,7 @@ describe('commands', () => {
     const { device } = fakeDevice({ get_status: ['ok'] })
     await assert.rejects(
       createCommands(device, { x: 0, y: 0 }).status(),
-      DeviceError
+      DeviceError,
     )
   })
 
@@ -149,7 +149,7 @@ describe('commands', () => {
         sideBrush: { usedHours: 50, remainingPercent: 75 },
         filter: { usedHours: 200, remainingPercent: 0 },
         sensors: { usedHours: 0.5, remainingPercent: 98 },
-      }
+      },
     )
   })
 
@@ -174,7 +174,7 @@ describe('commands', () => {
       const { device } = fakeDevice({ get_clean_summary: reply })
       assert.deepEqual(
         await createCommands(device, { x: 0, y: 0 }).summary(),
-        expected
+        expected,
       )
     }
   })
@@ -210,7 +210,7 @@ describe('commands', () => {
     assert.equal(maxActive, 1)
     assert.deepEqual(
       results.map((r) => r.status),
-      ['rejected', 'fulfilled', 'rejected']
+      ['rejected', 'fulfilled', 'rejected'],
     )
   })
 })

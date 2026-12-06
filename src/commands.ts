@@ -93,7 +93,7 @@ export function assertOk(method: string, result: unknown): void {
     (Array.isArray(result) && result.length === 1 && result[0] === 'ok')
   if (!ok)
     throw new DeviceError(
-      `Unexpected result for ${method}: ${JSON.stringify(result)}`
+      `Unexpected result for ${method}: ${JSON.stringify(result)}`,
     )
 }
 
@@ -104,7 +104,7 @@ const toM2 = (mm2: unknown) => round1(num(mm2) / 1_000_000)
 
 function nameOf<K extends string>(
   table: Record<K, number>,
-  value: unknown
+  value: unknown,
 ): K | 'unknown' {
   const entry = Object.entries(table).find(([, v]) => v === value)
   return entry ? (entry[0] as K) : 'unknown'
@@ -115,7 +115,7 @@ function unwrap(method: string, result: unknown): Record<string, unknown> {
   const raw: unknown = Array.isArray(result) ? result[0] : result
   if (typeof raw !== 'object' || raw === null)
     throw new DeviceError(
-      `Unexpected ${method} result: ${JSON.stringify(result)}`
+      `Unexpected ${method} result: ${JSON.stringify(result)}`,
     )
   return raw as Record<string, unknown>
 }
@@ -125,7 +125,7 @@ function toStatus(result: unknown): Status {
   const { state, battery } = raw
   if (typeof state !== 'number' || typeof battery !== 'number') {
     throw new DeviceError(
-      `Unexpected get_status result: ${JSON.stringify(result)}`
+      `Unexpected get_status result: ${JSON.stringify(result)}`,
     )
   }
   return {
@@ -151,7 +151,7 @@ function toConsumables(result: unknown): Consumables {
         usedHours: round1(usedHours),
         remainingPercent: Math.max(
           0,
-          Math.round(100 - (usedHours / lifeHours) * 100)
+          Math.round(100 - (usedHours / lifeHours) * 100),
         ),
       },
     ] as const
@@ -179,7 +179,7 @@ function toSummary(result: unknown): Summary {
 
 export function createCommands(
   device: Device,
-  bin: { x: number; y: number }
+  bin: { x: number; y: number },
 ): Commands {
   // Run one command at a time so HTTP requests and the schedule never interleave on the robot.
   let queue: Promise<unknown> = Promise.resolve()

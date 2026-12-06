@@ -14,7 +14,7 @@ try {
 
 const commands = createCommands(
   createDevice(config.deviceAddress, config.deviceToken),
-  config.binTarget
+  config.binTarget,
 )
 const app = buildApp(commands, {
   apiToken: config.apiToken,

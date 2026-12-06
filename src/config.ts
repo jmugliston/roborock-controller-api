@@ -24,7 +24,7 @@ const LOG_LEVELS = [
 
 /** Parses and validates the environment, throwing one error that lists every problem. */
 export function loadConfig(
-  env: Record<string, string | undefined>
+  env: Record<string, string | undefined>,
 ): Readonly<Config> {
   const errors: string[] = []
   const read = (name: string, fallback = '') => env[name]?.trim() || fallback
@@ -63,7 +63,7 @@ export function loadConfig(
   const apiToken = read('API_TOKEN') || undefined
   if (apiToken !== undefined && apiToken.length < 32) {
     errors.push(
-      'API_TOKEN must be at least 32 characters (try: openssl rand -hex 32)'
+      'API_TOKEN must be at least 32 characters (try: openssl rand -hex 32)',
     )
   }
 

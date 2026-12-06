@@ -49,7 +49,7 @@ describe('loadConfig', () => {
   it('uses the default cron when the schedule is enabled', () => {
     assert.equal(
       loadConfig({ ...base, BIN_SCHEDULE_ENABLED: 'true' }).binSchedule,
-      '0 7 * * *'
+      '0 7 * * *',
     )
   })
 
@@ -97,7 +97,7 @@ describe('loadConfig', () => {
   it('ignores an invalid cron when the schedule is disabled', () => {
     assert.equal(
       loadConfig({ ...base, BIN_SCHEDULE_CRON: 'nope' }).binSchedule,
-      undefined
+      undefined,
     )
   })
 })

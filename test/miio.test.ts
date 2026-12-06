@@ -53,7 +53,7 @@ async function fakeDevice(behaviour: Behaviour) {
         encode(token, DEVICE_ID, STAMP, {
           id,
           error: { code: -5001, message: 'invalid_arg' },
-        })
+        }),
       )
       return
     }
@@ -70,7 +70,7 @@ describe('miio', () => {
   it('encode/decode round-trips a payload', () => {
     const packet = decode(
       token,
-      encode(token, DEVICE_ID, 42, { id: 7, method: 'get_status', params: [] })
+      encode(token, DEVICE_ID, 42, { id: 7, method: 'get_status', params: [] }),
     )
     assert.deepEqual(packet, {
       deviceId: DEVICE_ID,
@@ -83,7 +83,7 @@ describe('miio', () => {
     const other = Buffer.alloc(16, 1)
     assert.equal(
       decode(token, encode(other, DEVICE_ID, 42, { id: 1 })),
-      undefined
+      undefined,
     )
   })
 

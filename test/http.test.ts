@@ -202,7 +202,7 @@ describe('http', () => {
   it('maps a device timeout to 504 without leaking details', async () => {
     const app = buildApp(
       fakeCommands(new DeviceTimeoutError('Device at 10.0.0.1 did not respond'))
-        .commands
+        .commands,
     )
     const res = await app.inject({ method: 'POST', url: '/go/dock' })
     assert.equal(res.statusCode, 504)
@@ -216,7 +216,7 @@ describe('http', () => {
   it('maps a device error to 502 without leaking details', async () => {
     const app = buildApp(
       fakeCommands(new DeviceError('Device rejected app_charge: secret'))
-        .commands
+        .commands,
     )
     const res = await app.inject({ method: 'POST', url: '/go/bin' })
     assert.equal(res.statusCode, 502)

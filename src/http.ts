@@ -33,7 +33,7 @@ const enumBody = (key: string, values: readonly string[]) => ({
 
 export function buildApp(
   commands: Commands,
-  { apiToken, logger = false }: AppOptions = {}
+  { apiToken, logger = false }: AppOptions = {},
 ) {
   const app = Fastify({ logger })
 
@@ -75,7 +75,7 @@ export function buildApp(
         void sendError(
           reply.header('www-authenticate', 'Bearer'),
           401,
-          'Invalid or missing API token'
+          'Invalid or missing API token',
         )
       })
     }
@@ -99,7 +99,7 @@ export function buildApp(
       async (req) => {
         await commands.setFanSpeed(req.body.speed)
         return { done: true }
-      }
+      },
     )
     device.put<{ Body: { level: WaterLevel } }>(
       '/water-level',
@@ -107,7 +107,7 @@ export function buildApp(
       async (req) => {
         await commands.setWaterLevel(req.body.level)
         return { done: true }
-      }
+      },
     )
     device.post<{ Params: { name: Consumable } }>(
       '/consumables/:name/reset',
@@ -115,7 +115,7 @@ export function buildApp(
       async (req) => {
         await commands.resetConsumable(req.params.name)
         return { done: true }
-      }
+      },
     )
 
     device.get('/status', () => commands.status())

@@ -68,7 +68,7 @@ export function encode(
   token: Buffer,
   deviceId: number,
   stamp: number,
-  payload: Message
+  payload: Message,
 ): Buffer {
   return encodeRaw(token, deviceId, stamp, JSON.stringify(payload))
 }
@@ -78,7 +78,7 @@ export function encodeRaw(
   token: Buffer,
   deviceId: number,
   stamp: number,
-  plaintext: string
+  plaintext: string,
 ): Buffer {
   const { key, iv } = cipherKeys(token)
   const cipher = createCipheriv('aes-128-cbc', key, iv)
@@ -120,7 +120,7 @@ export function decode(token: Buffer, msg: Buffer): Packet | undefined {
 export function createDevice(
   address: string,
   tokenHex: string,
-  { port = 54321, timeoutMs = 2000, attempts = 5 }: DeviceOptions = {}
+  { port = 54321, timeoutMs = 2000, attempts = 5 }: DeviceOptions = {},
 ): Device {
   const token = Buffer.from(tokenHex, 'hex')
 
@@ -128,7 +128,7 @@ export function createDevice(
   async function exchange<T>(
     socket: Socket,
     packet: (attempt: number) => Buffer,
-    accept: (msg: Buffer) => T | undefined
+    accept: (msg: Buffer) => T | undefined,
   ): Promise<T> {
     for (let attempt = 0; attempt < attempts; attempt++) {
       const result = await new Promise<T | undefined>((resolve, reject) => {
@@ -153,7 +153,7 @@ export function createDevice(
           reject(
             new DeviceTimeoutError(`Device unreachable: ${err.message}`, {
               cause: err,
-            })
+            }),
           )
         })
       })
@@ -169,7 +169,7 @@ export function createDevice(
         const hello = await exchange(
           socket,
           () => HELLO,
-          (msg) => decode(token, msg)
+          (msg) => decode(token, msg),
         )
         const helloAt = Date.now()
         const firstId = randomInt(1, 9000)
@@ -189,12 +189,12 @@ export function createDevice(
             return payload?.id !== undefined && ids.has(payload.id)
               ? payload
               : undefined
-          }
+          },
         )
 
         if (reply.error) {
           throw new DeviceError(
-            `Device rejected ${method}: ${reply.error.message ?? 'unknown error'} (${String(reply.error.code)})`
+            `Device rejected ${method}: ${reply.error.message ?? 'unknown error'} (${String(reply.error.code)})`,
           )
         }
         return reply.result
