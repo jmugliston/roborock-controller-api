@@ -21,14 +21,17 @@ jobs:
         id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
-      # Auto-merge: patch updates, security updates and Node base-image
-      # refreshes (same major). Grouped PRs report their largest update type,
-      # so a group containing any minor bump waits for review.
+      # Auto-merge: patch updates, security updates, lockfile-only bumps of
+      # indirect dependencies (often lone security fixes raised outside the
+      # security group) and Node base-image refreshes (same major). Grouped
+      # PRs report their largest update type, so a group containing any
+      # minor bump of a direct dependency waits for review.
       - name: Enable auto-merge on the PR
         if: >-
           steps.meta.outputs.update-type != 'version-update:semver-major' && (
             steps.meta.outputs.update-type == 'version-update:semver-patch' ||
             steps.meta.outputs.dependency-group == 'security' ||
+            steps.meta.outputs.dependency-type == 'indirect' ||
             steps.meta.outputs.package-ecosystem == 'docker'
           )
         run: gh pr merge --auto --squash "$PR_URL"
