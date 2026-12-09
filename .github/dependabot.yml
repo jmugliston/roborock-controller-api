@@ -5,6 +5,10 @@ version: 2
 updates:
   - package-ecosystem: 'npm'
     directory: '/'
+    # Wait 3 days after a version is published before proposing it, so a
+    # compromised release is likely caught first. Security updates skip this.
+    cooldown:
+      default-days: 3
     versioning-strategy: increase
     schedule:
       interval: 'weekly'
@@ -25,6 +29,10 @@ updates:
 
   - package-ecosystem: 'docker'
     directory: '/'
+    # Wait 3 days after a version is published before proposing it, so a
+    # compromised release is likely caught first. Security updates skip this.
+    cooldown:
+      default-days: 3
     schedule:
       interval: 'weekly'
     commit-message:
@@ -36,6 +44,10 @@ updates:
 
   - package-ecosystem: 'github-actions'
     directory: '/'
+    # Wait 3 days after a version is published before proposing it, so a
+    # compromised release is likely caught first. Security updates skip this.
+    cooldown:
+      default-days: 3
     schedule:
       interval: 'weekly'
     commit-message:
