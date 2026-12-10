@@ -1,6 +1,6 @@
 {
   "name": "roborock-controller-api",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "An API interface for a Roborock vacuum cleaner.",
   "type": "module",
   "private": true,
