@@ -20,7 +20,7 @@
   "author": "James Mugliston",
   "license": "MIT",
   "dependencies": {
-    "croner": "^11.0.1",
+    "croner": "^11.1.0",
     "fastify": "^5.12.8"
   },
   "devDependencies": {
