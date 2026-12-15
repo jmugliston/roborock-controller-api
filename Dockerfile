@@ -4,7 +4,7 @@
 # Both stages are pinned by digest for reproducible builds; Dependabot updates them.
 
 # ---- deps: install production dependencies only ----------------------------
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS deps
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 # Exact pnpm version from package.json's "packageManager" field. --ignore-scripts
@@ -13,7 +13,7 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager")" \
     && pnpm install --prod --frozen-lockfile --ignore-scripts
 
 # ---- runtime -----------------------------------------------------------------
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
 ENV NODE_ENV=production
 WORKDIR /app
