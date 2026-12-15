@@ -1,6 +1,8 @@
 # Updates are grouped to keep PR noise down. Minor, patch and security updates
-# are merged automatically once CI passes (see workflows/dependabot-automerge.yml).
-# Major updates are ignored (upgrade by hand).
+# are merged automatically once CI passes (see workflows/dependabot-automerge.yml),
+# except bumps of 0.x dependencies that semver allows to break (a minor bump of
+# 0.x, or any bump of 0.0.x), which wait for review. Major updates are ignored
+# (upgrade by hand).
 version: 2
 updates:
   - package-ecosystem: 'npm'
