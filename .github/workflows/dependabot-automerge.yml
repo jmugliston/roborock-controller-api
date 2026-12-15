@@ -21,13 +21,32 @@ jobs:
         id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
+      # In semver, 0.x releases may break in a minor bump (0.2 -> 0.3), and
+      # 0.0.x releases in any bump. Leave those for review, including when
+      # they are one dependency in a group.
+      - name: Check for 0.x breaking-range bumps
+        id: zerox
+        env:
+          DEPS: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          found=$(jq -r 'any(.[];
+            (.prevVersion // "" | test("^v?0\\.0\\.")) or
+            ((.prevVersion // "" | test("^v?0\\.")) and .updateType == "version-update:semver-minor")
+          )' <<<"$DEPS")
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+          if [ "$found" = true ]; then
+            echo "::notice::0.x dependency bump; leaving this PR for review"
+          fi
+
       # Auto-merge: minor and patch updates, security updates, lockfile-only
       # bumps of indirect dependencies (often lone security fixes raised
       # outside the security group) and Node base-image refreshes (same
       # major). Grouped PRs report their largest update type, so a group
-      # containing any major bump waits for review.
+      # containing any major bump waits for review, as does any 0.x bump
+      # caught by the check above.
       - name: Enable auto-merge on the PR
         if: >-
+          steps.zerox.outputs.found != 'true' &&
           steps.meta.outputs.update-type != 'version-update:semver-major' && (
             steps.meta.outputs.update-type == 'version-update:semver-patch' ||
             steps.meta.outputs.update-type == 'version-update:semver-minor' ||
