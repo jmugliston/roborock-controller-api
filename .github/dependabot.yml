@@ -1,6 +1,6 @@
-# Updates are grouped to keep PR noise down. Patch and security updates are
-# merged automatically once CI passes (see workflows/dependabot-automerge.yml);
-# minor updates wait for review. Major updates are ignored (upgrade by hand).
+# Updates are grouped to keep PR noise down. Minor, patch and security updates
+# are merged automatically once CI passes (see workflows/dependabot-automerge.yml).
+# Major updates are ignored (upgrade by hand).
 version: 2
 updates:
   - package-ecosystem: 'npm'
