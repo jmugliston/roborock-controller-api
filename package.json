@@ -20,7 +20,7 @@
   "author": "James Mugliston",
   "license": "MIT",
   "dependencies": {
-    "croner": "^11.1.0",
+    "croner": "^11.2.0",
     "fastify": "^5.12.9"
   },
   "devDependencies": {
@@ -33,6 +33,6 @@
     "prettier": "^3.10.3",
     "semantic-release": "^26.0.2",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   }
 }
