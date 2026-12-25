@@ -145,8 +145,6 @@ docker run -d --name roborock-controller-api \
   ghcr.io/jmugliston/roborock-controller-api:3
 ```
 
-Images used to be published to Docker Hub as `atheius/roborock-controller-api`. That image is no longer updated, so switch to the one above.
-
 Or build and run with Docker Compose:
 
 ```sh
